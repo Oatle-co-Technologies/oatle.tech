@@ -1,4 +1,5 @@
 
+import Link from "next/link";
 import FadeIn from "@/components/ui/FadeIn";
 
 export default function GraphicDesign() {
@@ -23,13 +24,17 @@ export default function GraphicDesign() {
               </p>
             </article>
 
-            <article className="why-card">
-              <h3>Cards &amp; Invitations</h3>
+            <Link className="why-card design-card-link" href="/design/birthday-invitations"
+              aria-labelledby="invitation-card-title invitation-card-action">
+              <h3 id="invitation-card-title">Cards &amp; Invitations</h3>
               <p>
                 Custom cards and invitations for birthdays, weddings, and other
                 celebrations, including animated digital invitations.
               </p>
-            </article>
+              <span id="invitation-card-action" className="design-card-action">
+                Go to designs <span aria-hidden="true">→</span>
+              </span>
+            </Link>
 
             <article className="why-card">
               <h3>Posters &amp; Promotional Design</h3>

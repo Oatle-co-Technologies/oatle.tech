@@ -1,3 +1,4 @@
+import { whatsappEnquiry } from "@/lib/whatsapp";
 import FadeIn from "@/components/ui/FadeIn";
 import { Suspense } from "react";
 import BookingForm from "./BookingForm";
@@ -14,7 +15,7 @@ export default function Contact() {
           <p>Choose a preferred date and time for a 45-minute online discovery call.
             All appointments, including first-time visits, must be booked through this form.</p>
           <div className="contact-options">
-            <a href="https://wa.me/27797532581" target="_blank" rel="noopener noreferrer">WhatsApp enquiries: +27 79 753 2581</a>
+            <a href={whatsappEnquiry()} target="_blank" rel="noopener noreferrer">WhatsApp enquiries: +27 79 753 2581</a>
             <a href="mailto:info@oatle-technologies.co.za">Email: info@oatle-technologies.co.za</a>
           </div>
           <AskAI />

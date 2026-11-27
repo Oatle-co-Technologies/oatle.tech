@@ -1,0 +1,50 @@
+.scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.star, .portrait, .number, .name, .title, .details {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.star { animation: star-in .85s ease-out backwards; }
+.portrait { animation: portrait-in 1s .62s ease-out backwards; }
+.number { animation: number-in .78s 1.35s cubic-bezier(.2, .8, .35, 1) backwards; }
+.name { animation: name-in .8s 2s ease-out backwards; }
+.title { animation: rise-in .68s 2.42s ease-out backwards; }
+.details { animation: rise-in .68s 2.85s ease-out backwards; }
+.finished { animation: finish 4.15s both; }
+
+@keyframes star-in {
+  from { opacity: 0; transform: translateY(-78px) rotate(-22deg) scale(.2); }
+  70% { opacity: 1; transform: translateY(5px) rotate(9deg) scale(1.15); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes portrait-in {
+  from { opacity: 0; transform: translateY(30px) scale(.66); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes number-in {
+  from { opacity: 0; transform: translateY(-66px) scale(.77); }
+  74% { opacity: 1; transform: translateY(4px) scale(1.035); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes name-in {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0); }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes finish {
+  0%, 87% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star, .portrait, .number, .name, .title, .details, .finished { animation: none; }
+}
