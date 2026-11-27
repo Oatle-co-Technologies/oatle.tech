@@ -5,6 +5,7 @@ PRODUCTS = [
     dict(name="Starter Business Website", base_price=8500, pricing_type="starting", description="From R8,500. Up to five pages, custom design, contact forms, domain and email setup."),
     dict(name="Professional Business Website", base_price=15000, pricing_type="starting", description="From R15,000. Up to ten pages, bespoke design, business tools and launch setup."),
     dict(name="Custom Technology Solutions", base_price=None, pricing_type="quoted", description="Custom applications, portals and integrations are scoped and quoted individually."),
+    dict(name="Training", base_price=None, pricing_type="quoted", description="Internal staff training. Specify the training type in the project form."),
 ]
 
 # Tuple fields: name, price, description. These remain available on project invoices.

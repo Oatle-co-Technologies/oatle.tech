@@ -413,7 +413,12 @@ export default function Tasks({ initialView = "overview", initialFilter = "all" 
             ) && productService.active
         );
 
-        if (assigneeId) {
+        const selectedProduct = products.find(
+          (product) => String(product.id) === productId
+        );
+        const isTrainingProduct = selectedProduct?.name === "Training";
+
+        if (assigneeId && !isTrainingProduct) {
           const selectedStaff = staff.find(
             (member) =>
               member.id === Number(assigneeId)
