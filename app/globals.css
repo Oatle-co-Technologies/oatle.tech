@@ -492,6 +492,32 @@ ul {
     background: #F0F3F7;
 }
 
+#graphic-design .design-card-link {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+}
+
+#graphic-design .design-card-link:focus-visible {
+    outline: 2px solid #80620a;
+    outline-offset: 4px;
+}
+
+#graphic-design .design-card-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: auto;
+    padding-top: 1rem;
+    color: #745409;
+    font-weight: 700;
+}
+
+#graphic-design .design-card-link:is(:hover, :focus-visible) .design-card-action {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
 #graphic-design .approach-card .primary-button {
     display: inline-flex;
     align-items: center;
@@ -2169,7 +2195,7 @@ MOBILE
   
 }.pricing-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 2rem;
   margin-top: 3rem;
 }

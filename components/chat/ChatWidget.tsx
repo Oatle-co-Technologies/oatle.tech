@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { Send, X } from "lucide-react";
+import { MessageCircle, Send, X } from "lucide-react";
+import { whatsappEnquiry } from "@/lib/whatsapp";
 import styles from "./ChatWidget.module.css";
 import OatleRobot from "./OatleRobot";
 
@@ -197,19 +198,25 @@ export default function ChatWidget() {
           <p className={styles.note}>AI can make mistakes. Each question is answered independently.</p>
         </section>
       )}
-      <button ref={launcher} type="button" className={`${styles.launcher} ${introduced && !open ? styles.introduced : styles.compact}`}
-        aria-expanded={open} aria-controls="oatle-chat"
-        aria-label={open ? "Close Oatle AI" : "Ask Oatle AI"}
-        title={open ? "Close Oatle AI" : "Ask Oatle AI"}
-        onClick={() => { if (open) close(); else setOpen(true); }}>
-        <span className={styles.introduction} aria-hidden="true">
-          <span className={styles.launcherText}>Ask Oatle AI</span>
-          <OatleRobot className={styles.launcherRobot} greet={introduced && !open} />
-        </span>
-        <span className={styles.compactIcon} aria-hidden="true">
-          {open ? <X size={21} /> : <><span className={styles.brandO} /><span className={styles.compactAi}>AI</span></>}
-        </span>
-      </button>
+      <div className={styles.launchers}>
+        <a className={styles.whatsapp} href={whatsappEnquiry()} target="_blank" rel="noopener noreferrer">
+          <MessageCircle size={20} aria-hidden="true" />
+          WhatsApp
+        </a>
+        <button ref={launcher} type="button" className={`${styles.launcher} ${introduced && !open ? styles.introduced : styles.compact}`}
+          aria-expanded={open} aria-controls="oatle-chat"
+          aria-label={open ? "Close Oatle AI" : "Ask Oatle AI"}
+          title={open ? "Close Oatle AI" : "Ask Oatle AI"}
+          onClick={() => { if (open) close(); else setOpen(true); }}>
+          <span className={styles.introduction} aria-hidden="true">
+            <span className={styles.launcherText}>Ask Oatle AI</span>
+            <OatleRobot className={styles.launcherRobot} greet={introduced && !open} />
+          </span>
+          <span className={styles.compactIcon} aria-hidden="true">
+            {open ? <X size={21} /> : <><span className={styles.brandO} /><span className={styles.compactAi}>AI</span></>}
+          </span>
+        </button>
+      </div>
     </div>
   );
 }

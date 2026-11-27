@@ -6,9 +6,11 @@ import { toLocalDateTime } from "@/lib/local-datetime";
 import { useRecordPage } from "@/lib/use-record-page";
 import BackToDashboard from "@/components/dashboard/BackToDashboard";
 import { useAuth } from "@/lib/auth-context";
+import LeadReports from "./lead-reports";
 
 type Lead = {
   id: number;
+  created_at?: string | null;
   name: string;
   email: string;
   company: string | null;
@@ -727,6 +729,8 @@ export default function LeadsPage() {
           + Add Lead
         </button>
       </div>
+
+      {!recordPage.isDetail && !error && <LeadReports leads={leads} loading={loading} />}
 
       {/* Add / Edit form */}
 

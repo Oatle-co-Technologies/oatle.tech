@@ -72,6 +72,40 @@ export default function Pricing() {
             </button>
           </article>
 
+          <article className="pricing-card">
+            <h3>Mini E-Commerce Store</h3>
+
+            <p className="pricing-card-description">
+              A simple online shop for small businesses ready to sell their
+              products online.
+            </p>
+
+            <div className="pricing-card-price">
+              <strong>R4,500</strong>
+            </div>
+
+            <p className="pricing-card-pages">1 storefront</p>
+
+            <ul className="pricing-card-features">
+              <li><span className="feature-check">✓</span> Mobile-friendly product catalogue</li>
+              <li><span className="feature-check">✓</span> Shopping cart and PayFast checkout setup</li>
+              <li><span className="feature-check">✓</span> Private dashboard to manage products, categories and stock</li>
+              <li><span className="feature-check">✓</span> View orders in the dashboard</li>
+            </ul>
+
+            <p className="pricing-card-note">
+              Domain, hosting and payment provider fees are billed separately.
+              Live payments require your own PayFast merchant account.
+            </p>
+
+            <button
+              className="primary-button pricing-card-button"
+              onClick={() => router.push("/contact")}
+            >
+              Build My Store
+            </button>
+          </article>
+
           {/* Starter Business Website */}
           <article className="pricing-card">
             <h3>Starter Business Website</h3>
@@ -82,8 +116,12 @@ export default function Pricing() {
             </p>
 
             <div className="pricing-card-price">
-              <span>From</span>
-              <strong>R8,500</strong>
+              <span>Without an admin dashboard</span>
+              <strong>From R6,000</strong>
+            </div>
+            <div className="pricing-card-price">
+              <span>With an admin dashboard</span>
+              <strong>From R8,500</strong>
             </div>
 
             <p className="pricing-card-pages">Up to 5 pages</p>
@@ -112,7 +150,8 @@ export default function Pricing() {
             </ul>
 
             <p className="pricing-card-note">
-              Third-party domain, hosting and email costs are not included.
+              The admin dashboard lets you update website content yourself.
+              Domain, hosting and email costs are separate.
             </p>
 
             <button

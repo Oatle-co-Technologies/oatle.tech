@@ -69,3 +69,48 @@
 .brandO { width: 19px; height: 19px; flex: 0 0 19px; background: url("/oatle-brand-o.png") center / contain no-repeat; }
 
 .compactAi { font-size: 10px; line-height: 1; letter-spacing: .01em; }
+
+.launchers {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 48px;
+  padding: 0 13px;
+  border: 1px solid #c3dbc9;
+  border-radius: 999px;
+  background: #f1fbf4;
+  color: #164b2b;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 3px 12px #29251b12;
+}
+
+.whatsapp:hover {
+  background: #e2f5e8;
+}
+
+@media (max-width: 400px) {
+  .launchers .introduced {
+    width: 176px;
+  }
+
+  .launchers .introduction {
+    gap: 5px;
+  }
+
+  .launchers .launcherText {
+    padding-inline: 8px;
+  }
+}
+
+.launchers .launcher {
+  margin-left: 0;
+}
