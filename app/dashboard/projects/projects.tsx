@@ -47,6 +47,7 @@ type Project = {
 type ProjectForm = {
   client_id: string;
   product_id: string;
+  training_type: string;
   name: string;
   website: string;
   description: string;
@@ -58,6 +59,7 @@ type ProjectForm = {
 const emptyForm: ProjectForm = {
   client_id: "",
   product_id: "",
+  training_type: "",
   name: "",
   website: "",
   description: "",
@@ -308,6 +310,9 @@ export default function Projects({ clientId }: { clientId?: number } = {}) {
       product_id: project.product_id
         ? String(project.product_id)
         : "",
+      training_type: project.plan.startsWith("Training — ")
+        ? project.plan.slice("Training — ".length)
+        : "",
       name: project.name,
       website:
         project.website ?? "",
@@ -382,12 +387,23 @@ export default function Projects({ clientId }: { clientId?: number } = {}) {
         );
       }
 
+      if (
+        selectedProduct.name === "Training" &&
+        !form.training_type.trim()
+      ) {
+        setError("Please enter the training type or topic.");
+        return;
+      }
+
       const payload = {
         client_id:
           Number(form.client_id),
         product_id:
           Number(form.product_id),
-        plan: selectedProduct.name,
+        plan:
+          selectedProduct.name === "Training"
+            ? `Training — ${form.training_type.trim()}`
+            : selectedProduct.name,
         name: form.name,
         website:
           form.website || null,
@@ -625,7 +641,8 @@ export default function Projects({ clientId }: { clientId?: number } = {}) {
   }
 
   function getProductName(
-    productId: number | null
+    productId: number | null,
+    projectPlan?: string
   ) {
     if (!productId) {
       return "No product assigned";
@@ -633,6 +650,13 @@ export default function Projects({ clientId }: { clientId?: number } = {}) {
 
     const product =
       getProduct(productId);
+
+    if (
+      product?.name === "Training" &&
+      projectPlan?.startsWith("Training — ")
+    ) {
+      return projectPlan;
+    }
 
     return product
       ? product.name
@@ -648,6 +672,23 @@ export default function Projects({ clientId }: { clientId?: number } = {}) {
     return Number(
       product?.base_price ?? 0
     );
+  }
+
+  function getProductPriceLabel(productId: number | null) {
+    if (!productId) {
+      return "—";
+    }
+
+    const product = getProduct(productId);
+    if (
+      !product ||
+      product.pricing_type === "quoted" ||
+      product.base_price == null
+    ) {
+      return "Quote required";
+    }
+
+    return `R${Number(product.base_price).toFixed(2)}`;
   }
 
   function getProjectTotal(
@@ -825,20 +866,23 @@ export default function Projects({ clientId }: { clientId?: number } = {}) {
                         product.id
                       }
                     >
-                      {
-                        product.name
-                      }{" "}
-                      — R
-                      {Number(
-                        product.base_price ??
-                          0
-                      ).toFixed(
-                        2
-                      )}
+                      {product.name} — {getProductPriceLabel(product.id)}
                     </option>
                   )
                 )}
               </select>
+
+              {products.find(
+                (product) => String(product.id) === form.product_id
+              )?.name === "Training" && (
+                <input
+                  name="training_type"
+                  placeholder="Training type or topic (e.g. coding, design, website management)"
+                  value={form.training_type}
+                  onChange={handleChange}
+                  required
+                />
+              )}
 
               <input
                 name="name"
@@ -1071,15 +1115,13 @@ export default function Projects({ clientId }: { clientId?: number } = {}) {
                         <p>
                           Product:{" "}
                           {getProductName(
-                            project.product_id
+                            project.product_id,
+                            project.plan
                           )}
                         </p>
 
                         <p>
-                          Product Price: R
-                          {productPrice.toFixed(
-                            2
-                          )}
+                          Product Price: {getProductPriceLabel(project.product_id)}
                         </p>
 
                         <div className="dashboard-status-group">
