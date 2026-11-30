@@ -907,7 +907,7 @@ export default function Tasks({ initialView = "overview", initialFilter = "all" 
   const activeCount = assignedTasks.length - archivedCount;
   const visibleTasks = assignedTasks.filter(task => overviewFilter === "all"
     ? taskView === "archive" ? task.status === "completed" : task.status !== "completed"
-    : taskMatchesFilter(task, overviewFilter, today));
+    : taskMatchesFilter(task, overviewFilter, today)); const priorityRank: Record<string, number> = { urgent: 4, high: 3, medium: 2, low: 1 }; const orderedVisibleTasks = taskView === "archive" ? visibleTasks : [...visibleTasks].sort((a, b) => { const dueOrder = (task: Task) => !task.due_date ? 3 : task.due_date < today ? 0 : task.due_date === today ? 1 : 2; const groupDifference = dueOrder(a) - dueOrder(b); if (groupDifference !== 0) return groupDifference; if (a.due_date && b.due_date && a.due_date !== b.due_date) return a.due_date.localeCompare(b.due_date); const priorityDifference = (priorityRank[b.priority] ?? 0) - (priorityRank[a.priority] ?? 0); if (priorityDifference !== 0) return priorityDifference; return a.created_at.localeCompare(b.created_at); });
 
   const completedCount = tasks.filter(task => taskMatchesFilter(task, "completed", today)).length;
   const overdueCount = tasks.filter(task => taskMatchesFilter(task, "overdue", today)).length;
@@ -940,7 +940,7 @@ export default function Tasks({ initialView = "overview", initialFilter = "all" 
           <div className="dashboard-panel">
             <div className="dashboard-panel-header"><div><p className="dashboard-panel-label">TODAY</p><h3>Tasks due today</h3></div></div>
             {todayTasks.length === 0 ? <p className="dashboard-empty">No tasks due today.</p> : <ul className="tasks-today-list">{todayTasks.map(task => <li key={task.id}>
-              <span>{task.name}</span><span className={getStatusClass(task.status)}>{isCampaignTask(task) ? task.status === "completed" ? "Complete" : "Not complete" : formatStatus(task.status)}</span>
+              <Link className="dashboard-link" href={`/dashboard/tasks/${task.id}/view`} aria-label={`Open ${task.name} in Task Management`}>{task.name}</Link><span className={getStatusClass(task.status)}>{isCampaignTask(task) ? task.status === "completed" ? "Complete" : "Not complete" : formatStatus(task.status)}</span>
             </li>)}</ul>}
           </div>
         </>}
@@ -1353,7 +1353,7 @@ export default function Tasks({ initialView = "overview", initialFilter = "all" 
             Archive{!loading && ` (${archivedCount})`}
           </button>
         </div>
-        {taskView === "archive" && <p className="dashboard-form-hint">Completed tasks are kept here automatically. Edit a task and change its status to reopen it.</p>}
+        {taskView === "archive" && <p className="dashboard-form-hint">Completed tasks are kept here automatically. Edit a task and change its status to reopen it.</p>} {taskView === "active" && <p className="dashboard-form-hint">Sorted by due date: overdue tasks first, then today, upcoming tasks, and tasks without a due date.</p>}
 
         {loading && (
           <p>Loading tasks...</p>
@@ -1369,7 +1369,7 @@ export default function Tasks({ initialView = "overview", initialFilter = "all" 
           visibleTasks.length >
             0 && (
             <div className="dashboard-list">
-              {visibleTasks.filter(item => !recordPage.isDetail || item.id === recordPage.id).map(
+              {orderedVisibleTasks.filter(item => !recordPage.isDetail || item.id === recordPage.id).map(
                 (task) => (
                   <div
                     key={task.id}
@@ -1468,7 +1468,7 @@ export default function Tasks({ initialView = "overview", initialFilter = "all" 
                       {task.due_date && (
                         <p>
                           Due date:{" "}
-                          {task.due_date}
+                          {task.status !== "completed" && task.due_date < today ? `Overdue · ${task.due_date}` : task.due_date === today ? `Today · ${task.due_date}` : task.due_date}
                         </p>
                       )}
 
