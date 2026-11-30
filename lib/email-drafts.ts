@@ -10,4 +10,4 @@ export function parseEmailDraft(value: string | null): EmailDraft {
     return { recipient: draft.recipient, subject: draft.subject, body: draft.body, ...(validReply ? { reply } : {}) };
   } catch { return emptyEmailDraft(); }
 }
-export const emailDraftKey = (staffId: number) => `oatle:email-draft:v1:${staffId}`;
+export const emailDraftKey = (staffId: number, mailboxId = "primary") => `oatle:email-draft:v1:${staffId}${mailboxId === "primary" ? "" : `:mailbox:${mailboxId}`}`;

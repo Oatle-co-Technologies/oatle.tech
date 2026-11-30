@@ -7,26 +7,37 @@ import re
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 from backend.dependencies import get_current_staff
 from backend.models.staff import Staff
-from backend.services.mailbox_service import inbox, mailbox_for, read_message, send_message, mark_message_read, conversation
+from backend.services.mailbox_service import inbox, mailbox_for, mailbox_choices, read_message, send_message, mark_message_read, conversation
 
 router = APIRouter(prefix="/mail", tags=["Mail"])
 
 
+def selected_mailbox(mailbox: str = Query("primary", min_length=1, max_length=64, pattern=r"^[a-z0-9][a-z0-9_-]*$"),
+                     staff: Staff = Depends(get_current_staff)):
+    return mailbox_for(staff, mailbox)
+
+
+@router.get("/mailboxes")
+def get_mailboxes(response: Response, staff: Staff = Depends(get_current_staff)):
+    response.headers["Cache-Control"] = "no-store"
+    return {"mailboxes": mailbox_choices(staff)}
+
+
 @router.get("/inbox")
 def get_inbox(response: Response, before: int | None = Query(None, ge=1),
-              staff: Staff = Depends(get_current_staff), view: Literal["inbox", "unread", "sent"] = "inbox", q: str = Query("", max_length=200, pattern=r"^[^\r\n]*$")):
+              box: dict = Depends(selected_mailbox), view: Literal["inbox", "unread", "sent"] = "inbox", q: str = Query("", max_length=200, pattern=r"^[^\r\n]*$")):
     response.headers["Cache-Control"] = "no-store"
-    return inbox(mailbox_for(staff), before, view=view, search=q.strip())
+    return inbox(box, before, view=view, search=q.strip())
 
 
 @router.get("/inbox/{uid}")
 def get_message(response: Response, uid: int, uid_validity: int = Query(..., ge=1),
-                staff: Staff = Depends(get_current_staff), view: Literal["inbox", "unread", "sent"] = "inbox"):
+                box: dict = Depends(selected_mailbox), view: Literal["inbox", "unread", "sent"] = "inbox"):
     from fastapi import HTTPException
     if uid < 1:
         raise HTTPException(422, "Invalid message identifier")
     response.headers["Cache-Control"] = "no-store"
-    return read_message(mailbox_for(staff), uid, uid_validity, view=view)
+    return read_message(box, uid, uid_validity, view=view)
 
 
 class ReplyContext(BaseModel):
@@ -53,29 +64,29 @@ class OutgoingMail(BaseModel):
 
 @router.post("/send")
 def send_mail(payload: OutgoingMail, response: Response,
-              staff: Staff = Depends(get_current_staff)):
+              box: dict = Depends(selected_mailbox)):
     response.headers["Cache-Control"] = "no-store"
-    return send_message(mailbox_for(staff), str(payload.recipient), payload.subject, payload.body, reply=payload.reply.model_dump() if payload.reply else None)
+    return send_message(box, str(payload.recipient), payload.subject, payload.body, reply=payload.reply.model_dump() if payload.reply else None)
 
 
 @router.post("/inbox/{uid}/read")
 def mark_read(response: Response, uid: int, uid_validity: int = Query(..., ge=1),
-              staff: Staff = Depends(get_current_staff), view: Literal["inbox", "unread", "sent"] = "inbox"):
+              box: dict = Depends(selected_mailbox), view: Literal["inbox", "unread", "sent"] = "inbox"):
     from fastapi import HTTPException
     if uid < 1:
         raise HTTPException(422, "Invalid message identifier")
     response.headers["Cache-Control"] = "no-store"
-    return mark_message_read(mailbox_for(staff), uid, uid_validity, view=view)
+    return mark_message_read(box, uid, uid_validity, view=view)
 
 
 @router.get("/inbox/{uid}/conversation")
 def get_conversation(response: Response, uid: int, uid_validity: int = Query(..., ge=1),
-                     staff: Staff = Depends(get_current_staff), view: Literal["inbox", "unread", "sent"] = "inbox"):
+                     box: dict = Depends(selected_mailbox), view: Literal["inbox", "unread", "sent"] = "inbox"):
     from fastapi import HTTPException
     if uid < 1:
         raise HTTPException(422, "Invalid message identifier")
     response.headers["Cache-Control"] = "no-store"
-    return conversation(mailbox_for(staff), uid, uid_validity, view=view)
+    return conversation(box, uid, uid_validity, view=view)
 
 
 MAX_ATTACHMENT_BYTES = 3 * 1024 * 1024
@@ -85,14 +96,13 @@ MAX_ATTACHMENTS = 10
 @router.post("/send-with-attachments")
 def send_with_attachments(response: Response, payload: str = Form(..., max_length=1024 * 1024),
                           attachments: list[UploadFile] = File(default=[]),
-                          staff: Staff = Depends(get_current_staff)):
+                          box: dict = Depends(selected_mailbox)):
     response.headers["Cache-Control"] = "no-store"
     try:
         try:
             mail = OutgoingMail.model_validate_json(payload)
         except ValidationError:
             raise HTTPException(422, "Please check the recipient, subject, and message.") from None
-        box = mailbox_for(staff)
         if len(attachments) > MAX_ATTACHMENTS:
             raise HTTPException(413, "Attach up to 10 files per email.")
         files, total = [], 0

@@ -14,23 +14,68 @@ import smtplib
 import time
 
 from fastapi import HTTPException
-from backend.services.email_service import render_branded_email
+from backend.services.email_service import render_branded_email, MAIL_BRANDS
 from backend.services.email_html import sanitize_email_html, embed_email_images
 
 
-def mailbox_for(staff):
+def assigned_mailboxes(staff):
+    """Only server-assigned mailboxes for the authenticated staff member."""
     try:
         settings = json.loads(os.getenv("PURELYMAIL_MAILBOXES_JSON", "{}"))
-        box = settings.get(str(staff.id))
-        if box is None:
+        assigned = settings.get(str(staff.id))
+        if assigned is None:
             raise HTTPException(409, "Your inbox has not been connected yet.")
-        address = box["address"]
-        password = os.getenv(box["password_env"], "")
-        if not password or "@" not in address or parseaddr(address)[1] != address or "\n" in address or "\r" in address:
-            raise ValueError("Invalid mailbox configuration")
-        return {"address": address, "password": password}
+        # Preserve existing one-mailbox assignments and their URLs.
+        boxes = [{**assigned, "id": "primary"}] if isinstance(assigned, dict) else assigned
+        if not isinstance(boxes, list) or not boxes:
+            raise ValueError("Invalid mailbox assignment")
+        additional = json.loads(os.getenv("PURELYMAIL_ADDITIONAL_MAILBOXES_JSON", "{}"))
+        extra = additional.get(str(staff.id), [])
+        if not isinstance(extra, list):
+            raise ValueError("Invalid additional mailbox assignment")
+        boxes = boxes + extra
+        seen = set()
+        for box in boxes:
+            identifier, address = box["id"], box["address"]
+            if not isinstance(identifier, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", identifier) or identifier in seen:
+                raise ValueError("Invalid mailbox identifier")
+            seen.add(identifier)
+            if not isinstance(address, str) or "@" not in address or parseaddr(address)[1] != address or "\n" in address or "\r" in address:
+                raise ValueError("Invalid mailbox address")
+            if not isinstance(box["password_env"], str) or not box["password_env"]:
+                raise ValueError("Invalid mailbox credential reference")
+            if not isinstance(box.get("label", address), str):
+                raise ValueError("Invalid mailbox label")
+            if "brand" in box and box["brand"] not in MAIL_BRANDS:
+                raise ValueError("Invalid mailbox brand")
+        if "primary" not in seen:
+            raise ValueError("Default mailbox is missing")
+        return boxes
     except (ValueError, KeyError, TypeError, AttributeError):
         raise HTTPException(503, "Your inbox connection needs administrator setup.") from None
+
+
+def mailbox_brand(box):
+    # Branding comes from trusted server assignments, never the compose form.
+    return box.get("brand", "oatle-kids" if box["address"].rsplit("@", 1)[-1].lower() == "oatlekids.co.za" else "oatle-technologies")
+
+
+def mailbox_choices(staff):
+    return [{"id": box["id"], "address": box["address"], "label": box.get("label", MAIL_BRANDS[mailbox_brand(box)]["name"])}
+            for box in assigned_mailboxes(staff)]
+
+
+def mailbox_for(staff, mailbox_id="primary"):
+    box = next((box for box in assigned_mailboxes(staff) if box["id"] == mailbox_id), None)
+    if box is None:
+        raise HTTPException(404, "This mailbox is not available to your account.")
+    password = os.getenv(box["password_env"], "")
+    if not password:
+        raise HTTPException(503, "Your inbox connection needs administrator setup.")
+    result = {"address": box["address"], "password": password}
+    if mailbox_brand(box) != "oatle-technologies":
+        result["brand"] = mailbox_brand(box)
+    return result
 
 
 @contextmanager
@@ -38,7 +83,10 @@ def connect(box, folder="INBOX", readonly=True):
     client = None
     try:
         client = imaplib.IMAP4_SSL("imap.purelymail.com", 993, ssl_context=ssl.create_default_context(), timeout=10)
-        client.login(box["address"], box["password"])
+        try:
+            client.login(box["address"], box["password"])
+        except imaplib.IMAP4.error:
+            raise HTTPException(502, "Purelymail did not accept this mailbox login. Check its saved app password and IMAP permission.") from None
         result, _ = client.select(folder, readonly=readonly)
         if result != "OK":
             raise imaplib.IMAP4.error("Cannot open inbox")
@@ -165,8 +213,11 @@ def read_message(box, uid, uid_validity, view="inbox"):
 
 
 def send_message(box, recipient, subject, body, reply=None, attachments=None):
+    brand = mailbox_brand(box)
+    sender_name = MAIL_BRANDS[brand]["name"]
     message = EmailMessage()
-    message["From"] = formataddr(("Oatle Technologies", box["address"]))
+    message["From"] = formataddr((sender_name, box["address"]))
+    message["Reply-To"] = formataddr((sender_name, box["address"]))
     message["To"] = recipient
     message["Subject"] = subject
     message["Date"] = formatdate(localtime=False)
@@ -183,7 +234,7 @@ def send_message(box, recipient, subject, body, reply=None, attachments=None):
                 references = re.findall(r"<[^<>\s]+>", str(original.get("References", original.get("In-Reply-To", ""))))
                 message["References"] = " ".join(dict.fromkeys((references + ids)[:30]))
     message.set_content(body)
-    message.add_alternative(render_branded_email("there", subject, body, reply_email=box["address"]), subtype="html")
+    message.add_alternative(render_branded_email("there", subject, body, reply_email=box["address"], brand=brand), subtype="html")
     for attachment in attachments or []:
         maintype, subtype = attachment["content_type"].split("/", 1)
         message.add_attachment(attachment["data"], maintype=maintype, subtype=subtype, filename=attachment["filename"])

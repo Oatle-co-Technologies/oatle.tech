@@ -46,3 +46,12 @@
 .mail-attachments ul { padding:0; list-style:none; }
 .mail-attachments li { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:8px 0; }
 .mail-attachments li span { min-width:0; overflow-wrap:anywhere; }
+
+.mail-account-switcher { display:flex; flex-direction:column; gap:8px; margin:20px 0; max-width:100%; }
+.mail-account-switcher label { font-size:13px; font-weight:600; }
+.mail-account-switcher select { width:100%; max-width:560px; min-height:44px; padding:10px 12px; border:1px solid #d8cfbb; border-radius:8px; background:#fff; color:#282822; font:inherit; }
+.mail-account-switcher select:focus-visible { outline:2px solid #8b6d13; outline-offset:3px; }
+
+.mail-actions { display:flex; flex-wrap:wrap; gap:10px; margin:0 0 18px; }
+.mail-saved-drafts { margin:18px 0; }
+.mail-draft-preview { white-space:pre-wrap; overflow-wrap:anywhere; }

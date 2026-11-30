@@ -86,6 +86,24 @@ WHATSAPP_URL = f"https://wa.me/{WHATSAPP_NUMBER}"
 
 OATLE_REPLY_EMAIL = "info@oatle-technologies.co.za"
 
+MAIL_BRANDS = {
+    "oatle-technologies": {
+        "name": "Oatle Technologies",
+        "website": "https://www.oatle-technologies.co.za",
+        "logo": OATLE_LOGO_URL,
+        "tagline": "Grow. Multiply. Succeed.",
+        "accent": "#d4af37",
+    },
+    "oatle-kids": {
+        "name": "Oatle Kids",
+        "website": "https://www.oatlekids.co.za",
+        "logo": "https://www.oatlekids.co.za/oatle-kids-wordmark.png",
+        "tagline": "Oatle kids Learning App",
+        "accent": "#173c83",
+    },
+}
+
+
 
 # ============================================================
 # BREVO HEADERS
@@ -321,7 +339,13 @@ def send_task_assignment_email(
 # LEAD FOLLOW-UP EMAIL
 # ============================================================
 
-def render_branded_email(recipient_name: str, subject: str, message: str, reply_email: str = OATLE_REPLY_EMAIL):
+def render_branded_email(recipient_name: str, subject: str, message: str, reply_email: str = OATLE_REPLY_EMAIL, *, brand: str = "oatle-technologies"):
+    profile = MAIL_BRANDS[brand]
+    brand_name = html.escape(profile["name"])
+    brand_website = html.escape(profile["website"], quote=True)
+    brand_logo = html.escape(profile["logo"], quote=True)
+    brand_tagline = html.escape(profile["tagline"])
+    brand_accent = profile["accent"]
     safe_name = html.escape(recipient_name)
     safe_subject = html.escape(subject)
 
@@ -415,7 +439,7 @@ def render_branded_email(recipient_name: str, subject: str, message: str, reply_
                     >
 
                         <a
-                            href="https://www.oatle-technologies.co.za"
+                            href="{brand_website}"
                             target="_blank"
                             style="
                                 text-decoration:none;
@@ -423,8 +447,8 @@ def render_branded_email(recipient_name: str, subject: str, message: str, reply_
                         >
 
                             <img
-                                src="{OATLE_LOGO_URL}"
-                                alt="Oatle Technologies"
+                                src="{brand_logo}"
+                                alt="{brand_name}"
                                 width="170"
                                 style="
                                     display:block;
@@ -508,7 +532,7 @@ def render_branded_email(recipient_name: str, subject: str, message: str, reply_
                                     style="
                                         width:100%;
                                         height:3px;
-                                        background:#d4af37;
+                                        background:{brand_accent};
                                         font-size:0;
                                         line-height:0;
                                     "
@@ -542,7 +566,7 @@ def render_branded_email(recipient_name: str, subject: str, message: str, reply_
                                 color:#171717;
                             "
                         >
-                            Oatle Technologies
+                            {brand_name}
                         </p>
 
 
@@ -554,7 +578,7 @@ def render_branded_email(recipient_name: str, subject: str, message: str, reply_
                                 color:#777777;
                             "
                         >
-                            Grow. Multiply. Succeed.
+                            {brand_tagline}
                         </p>
 
                     </td>
@@ -767,7 +791,7 @@ def render_branded_email(recipient_name: str, subject: str, message: str, reply_
                     <td
                         style="
                             padding:18px 28px;
-                            background:#d4af37;
+                            background:{brand_accent};
                         "
                     >
 
@@ -780,7 +804,7 @@ def render_branded_email(recipient_name: str, subject: str, message: str, reply_
                                 font-weight:600;
                             "
                         >
-                            Oatle Technologies
+                            {brand_name}
                         </p>
 
                     </td>

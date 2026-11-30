@@ -19,21 +19,41 @@ async function read<T>(url: string, signal?: AbortSignal): Promise<T> {
 }
 
 type View = "inbox" | "unread" | "sent";
-type ScreenProps = { initialSearch: string; initialView: View; initialBefore: number | null; messageUid?: number; validity?: number };
+type Mailbox = { id: string; address: string; label: string };
+type ScreenProps = { mailboxId: string; initialSearch: string; initialView: View; initialBefore: number | null; messageUid?: number; validity?: number };
 
 export default function MailScreen(props: ScreenProps) {
   const { staff } = useAuth();
-  return staff ? <InboxContent key={`${staff.id}-${props.messageUid ?? "list"}-${props.initialView}-${props.initialBefore}-${props.initialSearch}`} {...props} address={staff.email} staffId={staff.id} /> : null;
+  return staff ? <AssignedInboxes key={staff.id} {...props} staffId={staff.id} /> : null;
 }
 
-function InboxContent({ initialView: view, initialBefore: before, initialSearch: search, messageUid, validity, address, staffId }: ScreenProps & { address: string; staffId: number }) {
+function AssignedInboxes(props: ScreenProps & { staffId: number }) {
+  const [mailboxes, setMailboxes] = useState<Mailbox[] | null>(null);
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    read<{ mailboxes: Mailbox[] }>("/api/backend/mail/mailboxes", controller.signal)
+      .then(result => { if (!controller.signal.aborted) setMailboxes(result.mailboxes); })
+      .catch(err => { if (!controller.signal.aborted) setError(err.message); });
+    return () => controller.abort();
+  }, [retry]);
+  if (error) return <main className="mail-workspace"><p role="alert">{error}</p><button type="button" className="dashboard-button" onClick={() => { setError(""); setRetry(value => value + 1); }}>Try again</button></main>;
+  if (!mailboxes) return <main className="mail-workspace"><p role="status">Loading your email accounts…</p></main>;
+  const selected = mailboxes.find(box => box.id === props.mailboxId);
+  if (!selected) return <main className="mail-workspace"><p role="alert">This mailbox is not available to your account.</p><Link href="/dashboard/inbox">Return to your inbox</Link></main>;
+  return <InboxContent key={`${props.staffId}-${props.mailboxId}-${props.messageUid ?? "list"}-${props.initialView}-${props.initialBefore}-${props.initialSearch}`} {...props} address={selected.address} mailboxes={mailboxes} />;
+}
+
+function InboxContent({ initialView: view, initialBefore: before, initialSearch: search, messageUid, validity, address, staffId, mailboxId, mailboxes }: ScreenProps & { address: string; staffId: number; mailboxes: Mailbox[] }) {
   const router = useRouter();
+  const mailboxQuery = `&mailbox=${encodeURIComponent(mailboxId)}`;
   const searchQuery = search ? `&q=${encodeURIComponent(search)}` : "";
   const [searchInput, setSearchInput] = useState(search);
   const [thread, setThread] = useState<(MailSummary & { view: View; uid_validity: number })[]>([]);
   const [threadError, setThreadError] = useState("");
   const [draftSaved, setDraftSaved] = useState("");
-  const listUrl = `/dashboard/inbox?view=${view}${before ? `&before=${before}` : ""}${searchQuery}`;
+  const listUrl = `/dashboard/inbox?view=${view}${mailboxQuery}${before ? `&before=${before}` : ""}${searchQuery}`;
   const [inbox, setInbox] = useState<Inbox | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [revision, setRevision] = useState(0);
@@ -43,9 +63,10 @@ function InboxContent({ initialView: view, initialBefore: before, initialSearch:
   const [readStatusError, setReadStatusError] = useState("");
   const [messageError, setMessageError] = useState("");
   const [composing, setComposing] = useState(false);
+  const [showDrafts, setShowDrafts] = useState(false);
   const [draft, setDraft] = useState<EmailDraft>(() => {
     if (typeof window === "undefined") return emptyEmailDraft();
-    try { return parseEmailDraft(window.localStorage.getItem(emailDraftKey(staffId))); }
+    try { return parseEmailDraft(window.localStorage.getItem(emailDraftKey(staffId, mailboxId))); }
     catch { return emptyEmailDraft(); }
   });
   const [attachments, setAttachments] = useState<File[]>([]);
@@ -57,41 +78,41 @@ function InboxContent({ initialView: view, initialBefore: before, initialSearch:
   useEffect(() => {
     if (messageUid) return;
     const controller = new AbortController();
-    read<Inbox>(`/api/backend/mail/inbox?view=${view}${before ? `&before=${before}` : ""}${searchQuery}`, controller.signal)
+    read<Inbox>(`/api/backend/mail/inbox?view=${view}${mailboxQuery}${before ? `&before=${before}` : ""}${searchQuery}`, controller.signal)
       .then(setInbox).catch(err => { if (!controller.signal.aborted) { setInbox(null); setError(err.message); } })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [before, revision, view, messageUid, searchQuery]);
+  }, [before, revision, view, messageUid, searchQuery, mailboxQuery]);
 
   useEffect(() => {
     if (!messageUid || !validity) return;
     const controller = new AbortController();
-    read<Message>(`/api/backend/mail/inbox/${messageUid}?uid_validity=${validity}&view=${view}`, controller.signal)
+    read<Message>(`/api/backend/mail/inbox/${messageUid}?uid_validity=${validity}${mailboxQuery}&view=${view}`, controller.signal)
       .then(async data => {
         if (controller.signal.aborted) return;
         setMessage(data);
         try {
-          const response = await fetch(`/api/backend/mail/inbox/${messageUid}/read?uid_validity=${validity}&view=${view}`, { method: "POST", signal: controller.signal });
+          const response = await fetch(`/api/backend/mail/inbox/${messageUid}/read?uid_validity=${validity}${mailboxQuery}&view=${view}`, { method: "POST", signal: controller.signal });
           if (!response.ok) throw new Error("Email opened, but its read status could not be updated. Reopen it to try again.");
         } catch (err) { if (!controller.signal.aborted) setReadStatusError(err instanceof Error ? err.message : "Read status could not be updated."); }
       }).catch(err => { if (!controller.signal.aborted) setMessageError(err.message); })
       .finally(() => { if (!controller.signal.aborted) setMessageLoading(false); });
     return () => controller.abort();
-  }, [messageUid, validity, view]);
+  }, [messageUid, validity, view, mailboxQuery]);
 
   useEffect(() => {
     if (!messageUid || !validity) return;
     const controller = new AbortController();
-    read<{ messages: (MailSummary & { view: View; uid_validity: number })[] }>(`/api/backend/mail/inbox/${messageUid}/conversation?uid_validity=${validity}&view=${view}`, controller.signal)
+    read<{ messages: (MailSummary & { view: View; uid_validity: number })[] }>(`/api/backend/mail/inbox/${messageUid}/conversation?uid_validity=${validity}${mailboxQuery}&view=${view}`, controller.signal)
       .then(result => { if (!controller.signal.aborted) setThread(result.messages); })
       .catch(() => { if (!controller.signal.aborted) setThreadError("Conversation history could not be loaded. The selected email is still available."); });
     return () => controller.abort();
-  }, [messageUid, validity, view]);
+  }, [messageUid, validity, view, mailboxQuery]);
 
   function updateDraft(next: EmailDraft) {
     setDraft(next);
     try {
-      window.localStorage.setItem(emailDraftKey(staffId), JSON.stringify(next));
+      window.localStorage.setItem(emailDraftKey(staffId, mailboxId), JSON.stringify(next));
       setDraftSaved("Draft saved on this device.");
     } catch { setDraftSaved("Draft could not be saved on this device. Keep this page open until you send it."); }
   }
@@ -99,13 +120,13 @@ function InboxContent({ initialView: view, initialBefore: before, initialSearch:
   function clearDraft() {
     setDraft(emptyEmailDraft());
     setAttachments([]); setAttachmentError("");
-    try { window.localStorage.removeItem(emailDraftKey(staffId)); setDraftSaved(""); }
+    try { window.localStorage.removeItem(emailDraftKey(staffId, mailboxId)); setDraftSaved(""); }
     catch { setDraftSaved("Unable to remove the saved draft on this device."); }
   }
 
   function loadPage(nextBefore: number | null) {
     if (nextBefore !== before) {
-      router.push(`/dashboard/inbox?view=${view}${nextBefore ? `&before=${nextBefore}` : ""}${searchQuery}`);
+      router.push(`/dashboard/inbox?view=${view}${mailboxQuery}${nextBefore ? `&before=${nextBefore}` : ""}${searchQuery}`);
       return;
     }
     setLoading(true); setError(""); setRevision(r => r + 1);
@@ -119,7 +140,7 @@ function InboxContent({ initialView: view, initialBefore: before, initialSearch:
       const form = new FormData();
       form.append("payload", JSON.stringify(draft));
       attachments.forEach(file => form.append("attachments", file));
-      const response = await fetch(attachments.length ? "/api/backend/mail/send-with-attachments" : "/api/backend/mail/send", attachments.length
+      const response = await fetch(attachments.length ? `/api/backend/mail/send-with-attachments?mailbox=${encodeURIComponent(mailboxId)}` : `/api/backend/mail/send?mailbox=${encodeURIComponent(mailboxId)}`, attachments.length
         ? { method: "POST", body: form }
         : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(draft) });
       const result = await response.json();
@@ -137,7 +158,7 @@ function InboxContent({ initialView: view, initialBefore: before, initialSearch:
       updateDraft({ recipient: reply.reply_to, subject: reply.subject.toLowerCase().startsWith("re:") ? reply.subject : `Re: ${reply.subject}`, body: "", reply: { uid: messageUid!, uid_validity: validity!, view } });
     }
 
-    setSendError(""); setSentNotice(""); setComposing(true);
+    setSendError(""); setSentNotice(""); setShowDrafts(false); setComposing(true);
   }
 
   function addAttachments(files: FileList | null) {
@@ -147,8 +168,35 @@ function InboxContent({ initialView: view, initialBefore: before, initialSearch:
     setAttachments(next); setAttachmentError("");
   }
 
+  const mailboxSelector = <div className="mail-account-switcher">
+    <label htmlFor="mail-account">Email account</label>
+    <select id="mail-account" value={mailboxId} disabled={sending} onChange={event => {
+      if (attachments.length && !window.confirm("Switch email accounts? Your text draft is saved; reattach files when you return.")) return;
+      router.push(`/dashboard/inbox?mailbox=${encodeURIComponent(event.target.value)}`);
+    }}>
+      {mailboxes.map(box => <option key={box.id} value={box.id}>{box.label === box.address ? box.address : `${box.label} · ${box.address}`}</option>)}
+    </select>
+  </div>;
+
+  const hasDraft = Boolean(draft.recipient || draft.subject || draft.body);
+  const mailActions = <nav className="mail-actions" aria-label="Email actions">
+    <button type="button" className="dashboard-button dashboard-button-primary" disabled={sending} onClick={() => compose()}>Compose</button>
+    <button type="button" className="dashboard-button" disabled={sending} aria-expanded={showDrafts} aria-controls="mail-saved-drafts" onClick={() => { setShowDrafts(open => !open); setComposing(false); }}>Drafts ({hasDraft ? 1 : 0})</button>
+  </nav>;
+  const savedDrafts = showDrafts && <section id="mail-saved-drafts" className="dashboard-panel mail-saved-drafts" aria-label="Saved drafts">
+    <h2>Drafts</h2>
+    <p className="dashboard-subtitle">Drafts for {address} are saved on this device.</p>
+    {hasDraft ? <>
+      <h3>{draft.subject || "(No subject)"}</h3>
+      <p>To: {draft.recipient || "No recipient yet"}</p>
+      <p className="mail-draft-preview">{draft.body.slice(0, 160)}</p>
+      <button type="button" className="dashboard-button" onClick={() => compose()}>Open draft</button>{" "}
+      <button type="button" className="dashboard-button" onClick={() => { if (window.confirm("Discard this saved draft?")) clearDraft(); }}>Discard draft</button>
+    </> : <p>No saved draft for this email account.</p>}
+  </section>;
+
   const composeForm = composing && <form className="dashboard-panel mail-compose" onSubmit={send}>
-      <h2>New email</h2><p className="dashboard-subtitle">Emails use your Oatle branded template.</p><p className="dashboard-subtitle">From: {inbox?.address || address}</p>
+      <h2>New email</h2><p className="dashboard-subtitle">Emails use the branding of the selected email account.</p><p className="dashboard-subtitle">From: {inbox?.address || address}</p>
       <label>To<input type="email" required autoComplete="email" value={draft.recipient} disabled={sending} onChange={e => updateDraft({ ...draft, recipient: e.target.value })}/></label>
       <label>Subject<input required maxLength={200} value={draft.subject} disabled={sending} onChange={e => updateDraft({ ...draft, subject: e.target.value })}/></label>
       <label>Message<textarea required maxLength={100000} rows={8} value={draft.body} disabled={sending} onChange={e => updateDraft({ ...draft, body: e.target.value })}/></label>
@@ -166,6 +214,9 @@ function InboxContent({ initialView: view, initialBefore: before, initialSearch:
     </form>;
 
   if (messageUid) return <main className="mail-workspace mail-message-page">
+    {mailboxSelector}
+    {mailActions}
+    {savedDrafts}
     <Link className="dashboard-link" href={listUrl}>← Back to {view === "sent" ? "Sent" : view === "unread" ? "Unread" : "Inbox"}</Link>
     {sentNotice && <p role="status">{sentNotice}</p>}
     {composeForm}
@@ -174,7 +225,7 @@ function InboxContent({ initialView: view, initialBefore: before, initialSearch:
       {view !== "sent" && <button type="button" className="dashboard-button" disabled={sending} onClick={() => compose(message)}>Reply</button>}
       {readStatusError && <p role="alert">{readStatusError}</p>}
       {threadError && <p className="dashboard-subtitle">{threadError}</p>}
-      {thread.length > 1 && <details className="mail-conversation"><summary>Conversation · {thread.length} emails</summary><ol>{thread.map(item => <li key={`${item.view}-${item.uid}`}><Link href={`/dashboard/inbox/${item.uid}?view=${item.view}&uid_validity=${item.uid_validity}`} aria-current={item.uid === messageUid && (item.view === view || (item.view === "inbox" && view === "unread")) ? "page" : undefined}>{item.subject}</Link><span>{item.sender} · {item.date}</span></li>)}</ol></details>}
+      {thread.length > 1 && <details className="mail-conversation"><summary>Conversation · {thread.length} emails</summary><ol>{thread.map(item => <li key={`${item.view}-${item.uid}`}><Link href={`/dashboard/inbox/${item.uid}?view=${item.view}${mailboxQuery}&uid_validity=${item.uid_validity}`} aria-current={item.uid === messageUid && (item.view === view || (item.view === "inbox" && view === "unread")) ? "page" : undefined}>{item.subject}</Link><span>{item.sender} · {item.date}</span></li>)}</ol></details>}
       <EmailBody message={message} />
       {message.truncated && <p className="dashboard-subtitle">This large message is partially displayed.</p>}
       {!!message.attachments.length && <p className="dashboard-subtitle">Attachments: {message.attachments.join(", ")} (view in Purelymail)</p>}
@@ -183,23 +234,25 @@ function InboxContent({ initialView: view, initialBefore: before, initialSearch:
 
   return <main className="mail-workspace">
     <Link className="dashboard-link" href="/dashboard">← Back to Dashboard</Link>
-    <header className="dashboard-header"><div><p className="dashboard-eyebrow">OATLE TECHNOLOGIES</p><h1>Inbox</h1><p className="dashboard-subtitle">{inbox?.address || "Your email inbox"}</p></div>
+    <header className="dashboard-header"><div><p className="dashboard-eyebrow">OATLE TECHNOLOGIES</p><h1>Inbox</h1><p className="dashboard-subtitle">{inbox?.address || address}</p></div>
       <button className="dashboard-button" type="button" disabled={loading} onClick={() => loadPage(null)}>Refresh</button></header>
+    {mailboxSelector}
+    {mailActions}
+    {savedDrafts}
     {error && <p className="dashboard-form-error" role="alert">{error}</p>}
-    <nav className="mail-views" aria-label="Email views">{(["inbox", "unread", "sent"] as const).map(option => <Link key={option} href={`/dashboard/inbox?view=${option}${searchQuery}`} aria-current={view === option ? "page" : undefined}>{option === "inbox" ? "Inbox" : option === "unread" ? "Unread" : "Sent"}</Link>)}</nav>
-    <form className="mail-search" role="search" onSubmit={event => { event.preventDefault(); router.push(`/dashboard/inbox?view=${view}${searchInput.trim() ? `&q=${encodeURIComponent(searchInput.trim())}` : ""}`); }}>
-      <label htmlFor="mail-search-input">Search emails</label><div><input id="mail-search-input" type="search" maxLength={200} value={searchInput} placeholder="Sender, subject, or message text" onChange={event => setSearchInput(event.target.value)} /><button type="submit" className="dashboard-button">Search</button>{search && <Link className="dashboard-link" href={`/dashboard/inbox?view=${view}`}>Clear search</Link>}</div>
+    <nav className="mail-views" aria-label="Email views">{(["inbox", "unread", "sent"] as const).map(option => <Link key={option} href={`/dashboard/inbox?view=${option}${mailboxQuery}${searchQuery}`} aria-current={view === option ? "page" : undefined}>{option === "inbox" ? "Inbox" : option === "unread" ? "Unread" : "Sent"}</Link>)}</nav>
+    <form className="mail-search" role="search" onSubmit={event => { event.preventDefault(); router.push(`/dashboard/inbox?view=${view}${mailboxQuery}${searchInput.trim() ? `&q=${encodeURIComponent(searchInput.trim())}` : ""}`); }}>
+      <label htmlFor="mail-search-input">Search emails</label><div><input id="mail-search-input" type="search" maxLength={200} value={searchInput} placeholder="Sender, subject, or message text" onChange={event => setSearchInput(event.target.value)} /><button type="submit" className="dashboard-button">Search</button>{search && <Link className="dashboard-link" href={`/dashboard/inbox?view=${view}${mailboxQuery}`}>Clear search</Link>}</div>
     </form>
     {sentNotice && <p role="status">{sentNotice}</p>}
     {inbox && !loading && <>
       <p className="dashboard-subtitle">{view === "sent" ? `${inbox.total} sent messages` : `${inbox.total} inbox messages · ${inbox.unread} unread`}</p>
-      <button type="button" className="dashboard-button dashboard-button-primary" disabled={sending} onClick={() => compose()}>Compose / resume draft</button>
     </>}
     {composeForm}
     {loading ? <p role="status">Loading your inbox…</p> : inbox && <div className="mail-list-page">
       <section className="dashboard-panel mail-list" aria-label="Inbox messages">
         {!inbox.messages.length && <p className="dashboard-empty">{view === "sent" ? "No sent messages." : view === "unread" ? "No unread messages." : "No messages in your inbox."}</p>}
-        {inbox.messages.map(item => <Link className="mail-row" key={item.uid} href={`/dashboard/inbox/${item.uid}?view=${view}&uid_validity=${inbox.uid_validity}${before ? `&before=${before}` : ""}${searchQuery}`} prefetch={false}>
+        {inbox.messages.map(item => <Link className="mail-row" key={item.uid} href={`/dashboard/inbox/${item.uid}?view=${view}${mailboxQuery}&uid_validity=${inbox.uid_validity}${before ? `&before=${before}` : ""}${searchQuery}`} prefetch={false}>
           <span className="mail-sender">{view === "sent" ? `To: ${item.to}` : item.sender}</span><span className="mail-subject">{item.unread && <span aria-label="Unread">● </span>}{item.subject}</span><span className="mail-date">{item.date}</span>
         </Link>)}
         <div className="mail-pagination">{before && <button type="button" className="dashboard-button" onClick={() => loadPage(null)}>Newest messages</button>}{inbox.next_before && <button type="button" className="dashboard-button" onClick={() => loadPage(inbox.next_before)}>Older messages</button>}</div>

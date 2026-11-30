@@ -5,3 +5,5 @@ test('draft reload restores writing and original reply context',()=>{const origi
 test('corrupt saved draft does not break the composer',()=>{assert.equal(parseEmailDraft('{broken').body,'');assert.equal(parseEmailDraft(JSON.stringify({recipient:4,subject:'hello',body:'test'})).body,'');});
 test('draft storage is separate for each staff account',()=>{assert.notEqual(emailDraftKey(7),emailDraftKey(9));});
 test('invalid reply metadata is not restored',()=>{assert.equal(parseEmailDraft(JSON.stringify({recipient:'',subject:'',body:'keep this',reply:{uid:-1,uid_validity:1,view:'inbox'}})).reply,undefined);});
+
+test('each mailbox keeps a separate draft and preserves the existing primary key',()=>{assert.equal(emailDraftKey(6,'primary'),emailDraftKey(6));assert.notEqual(emailDraftKey(6,'kids-support'),emailDraftKey(6));assert.notEqual(emailDraftKey(6,'kids-support'),emailDraftKey(7,'kids-support'));});

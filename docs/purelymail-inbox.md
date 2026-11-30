@@ -44,3 +44,51 @@ from the deployment runtime. SMTP sending already exists separately.
 The mailbox map is configured locally; the three password variables still need
 actual Purelymail app passwords. Production also needs the mailbox map and
 password variables. No passwords are included in this document.
+
+## Multiple mailboxes for one staff member
+
+Existing single-object mappings continue to work as the `primary` mailbox.
+To enable account switching, assign an array to that staff member. Keep the
+`primary` ID for the existing mailbox, so old links and saved drafts still work:
+
+```json
+{"6":[{"id":"primary","label":"Info","address":"info@oatle-technologies.co.za","password_env":"PURELYMAIL_INFO_PASSWORD"},{"id":"kids-support","label":"Kids Support","address":"support@oatlekids.co.za","password_env":"PURELYMAIL_KIDS_SUPPORT_PASSWORD"}]}
+```
+
+Preserve every other staff member in the existing map. Configure
+`PURELYMAIL_KIDS_SUPPORT_PASSWORD` privately in the backend runtime using the
+support mailbox's Purelymail password/app password. Do not put its value in chat,
+source control, or browser-visible environment variables.
+
+`GET /mail/mailboxes` returns only the signed-in staff member's assigned account
+IDs, labels, and addresses. Every read, conversation, read-status update, send,
+and attachment send resolves the optional `mailbox` query against that same
+staff member. Unknown IDs are rejected; users cannot submit an arbitrary sender.
+The default is `primary`. Each account has its own saved draft, including reply
+context. Switching accounts drops message pagination and clears the open email.
+The selector is disabled during sending. No test email was sent by this change.
+
+### Add an account without replacing the existing mapping
+
+Production can keep its current `PURELYMAIL_MAILBOXES_JSON` unchanged. Set
+`PURELYMAIL_ADDITIONAL_MAILBOXES_JSON` to:
+
+```json
+{"6":[{"id":"kids-support","label":"Kids Support","address":"support@oatlekids.co.za","password_env":"PURELYMAIL_KIDS_SUPPORT_PASSWORD"}]}
+```
+
+Additional entries are merged only for the authenticated staff member. Duplicate
+IDs fail closed. The existing staff mapping remains authoritative for the primary
+mailbox. This additive setting contains addresses and credential variable names,
+not passwords.
+
+## Sender and template identity
+
+Each account uses a server-selected brand for both `From` and `Reply-To`, the
+HTML logo, website link, signature, colours, tagline and footer. The support
+mailbox at `oatlekids.co.za` defaults to Oatle Kids; existing staff mailboxes
+retain Oatle Technologies. An assignment can explicitly set `brand` to
+`oatle-kids` or `oatle-technologies`. Other values fail closed. Compose requests
+cannot override the sender or brand. New messages, replies and attachments all
+use the selected mailbox's identity and credentials. Changing display branding
+does not bypass a Purelymail authentication failure.
