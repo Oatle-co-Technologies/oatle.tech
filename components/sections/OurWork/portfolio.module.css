@@ -25,6 +25,14 @@
   max-width: 53ch;
 }
 
+.section .eyebrow {
+  margin-bottom: .7rem;
+  color: #ebce78;
+  font-size: .875rem;
+  font-weight: 700;
+  letter-spacing: .09em;
+}
+
 .projects {
   display: grid;
   gap: 1.5rem;
