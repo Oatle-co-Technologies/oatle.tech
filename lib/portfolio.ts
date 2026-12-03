@@ -1,6 +1,7 @@
 export const portfolioProjects = [{
   slug: "oatle-kids",
   name: "Oatle Kids",
+  logo: { src: "/work/oatle-kids/wordmark.webp", width: 1200, height: 675 },
   category: "Flagship software product",
   headline: "Learning through play",
   description: "An interactive early childhood learning platform for children aged 2–7, with more than 75 activities that support school readiness.",

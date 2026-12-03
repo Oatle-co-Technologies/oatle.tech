@@ -160,24 +160,6 @@
   margin-bottom: 1.5rem;
 }
 
-.galleryGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-}
-
-.galleryGrid figure {
-  margin: 0;
-  padding: clamp(1rem, 4vw, 2rem);
-  border: 1px solid #dfd5bf;
-  border-radius: var(--radius-lg);
-  background: #fff;
-}
-
-.desktopFigure {
-  grid-column: 1 / -1;
-}
-
 .desktopFrame,
 .phoneFrame {
   margin-inline: auto;
@@ -214,17 +196,144 @@
   border-radius: 1.15rem;
 }
 
-.galleryGrid figcaption {
-  max-width: 50rem;
-  margin: 1rem auto 0;
+/* Oatle Kids borrows the navy, violet and warm yellow of the learning app. */
+.feature[data-project="oatle-kids"],
+.slideStage {
+  background:
+    radial-gradient(circle at 7% 15%, #e5ecff 0 1px, transparent 2px),
+    radial-gradient(circle at 80% 22%, #f4db8b 0 1px, transparent 2px),
+    radial-gradient(circle at 92% 75%, #c7c2ff 0 1px, transparent 2px),
+    radial-gradient(ellipse at top right, #333471, #182449 50%, #0b142c 88%);
+  border-color: #53558b;
 }
 
-.galleryGrid h3 {
-  font-size: 1.3rem;
+.feature[data-project="oatle-kids"] p {
+  color: #e2e8fd;
 }
 
-@media (max-width: 37rem) {
-  .galleryGrid {
-    grid-template-columns: 1fr;
-  }
+.feature[data-project="oatle-kids"] .category,
+.feature[data-project="oatle-kids"] .facts dd {
+  color: #ffdc77;
+}
+
+.feature[data-project="oatle-kids"] .actions .button {
+  background: #ffdc77;
+}
+
+.feature[data-project="oatle-kids"] .actions .button:hover {
+  background: #ffeaa6;
+}
+
+.wordmark {
+  width: min(100%, 17rem);
+  height: auto;
+}
+
+.slideshow {
+  min-width: 0;
+}
+
+.slideshow figure {
+  margin: 0;
+}
+
+.slideStage {
+  display: grid;
+  place-items: center;
+  height: clamp(18rem, 56vw, 34rem);
+  padding: clamp(1rem, 3vw, 2rem);
+  overflow: hidden;
+  border: 1px solid #53558b;
+  border-radius: var(--radius-lg);
+}
+
+.compactSlideshow .slideStage {
+  height: clamp(15rem, 30vw, 23rem);
+  padding: .85rem;
+}
+
+.slideStage .desktopFrame {
+  width: min(100%, 50rem);
+}
+
+.slideStage .phoneFrame {
+  width: auto;
+}
+
+.slideStage .phoneFrame img {
+  width: auto;
+  max-height: clamp(15rem, 48vw, 29rem);
+}
+
+.compactSlideshow .phoneFrame img {
+  max-height: clamp(12rem, 25vw, 19rem);
+}
+
+.slideCaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .25rem 1rem;
+  margin-top: .8rem;
+}
+
+.slideCaption p {
+  flex-basis: 100%;
+}
+
+.slideCount {
+  font-size: .875rem;
+  opacity: .8;
+}
+
+.slideControls, .slideIndicators {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+
+.slideControls {
+  justify-content: center;
+  margin-top: .75rem;
+}
+
+.slideControls button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid #7877a4;
+  border-radius: 50%;
+  background: #1b254b;
+  color: #fff;
+  font-size: 1.5rem;
+}
+
+.slideIndicators button {
+  width: 1.9rem;
+  background: transparent;
+  border-color: transparent;
+}
+
+.slideIndicators button::before {
+  content: "";
+  width: .55rem;
+  height: .55rem;
+  border-radius: 50%;
+  background: #7674a3;
+}
+
+.slideIndicators button[aria-current="true"]::before {
+  background: #b17a15;
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.compactSlideshow .slideIndicators button[aria-current="true"]::before {
+  background: #ffdc77;
+}
+
+.slideControls button:focus-visible {
+  outline: 2px solid #b17a15;
+  outline-offset: 2px;
 }

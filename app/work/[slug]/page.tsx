@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/sections/Footer/Footer";
 import ProjectFeature from "@/components/sections/OurWork/ProjectFeature";
+import ScreenshotSlideshow from "@/components/sections/OurWork/ScreenshotSlideshow";
 import styles from "@/components/sections/OurWork/portfolio.module.css";
 import { caseStudyPath, portfolioProjects } from "@/lib/portfolio";
 
@@ -50,28 +50,7 @@ export default async function CaseStudy({ params }: Props) {
           <section aria-labelledby="activity-heading" className={styles.gallery}>
             <div className={styles.container}>
               <h2 id="activity-heading">Inside {project.name}</h2>
-              <div className={styles.galleryGrid}>
-                {project.screenshots.map((screen) => {
-                  const portrait = screen.height > screen.width;
-                  return (
-                    <figure className={portrait ? styles.mobileFigure : styles.desktopFigure} key={screen.src}>
-                      <div className={portrait ? styles.phoneFrame : styles.desktopFrame}>
-                        <Image
-                          src={screen.src}
-                          width={screen.width}
-                          height={screen.height}
-                          alt={screen.alt}
-                          sizes={portrait ? "(max-width: 420px) 75vw, 235px" : "(max-width: 900px) 83vw, 800px"}
-                        />
-                      </div>
-                      <figcaption>
-                        <h3>{screen.title}</h3>
-                        <p>{screen.description}</p>
-                      </figcaption>
-                    </figure>
-                  );
-                })}
-              </div>
+              <ScreenshotSlideshow screens={project.screenshots} label={`${project.name} activity screenshots`} />
             </div>
           </section>
         )}
