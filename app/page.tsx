@@ -6,6 +6,7 @@ import Navbar from "@/components/layout/Navbar";
 import Hero from "@/components/sections/Hero/Hero";
 import DemoShowcase from "@/components/sections/DemoShowcase/DemoShowcase";
 import WhyOatle from "@/components/sections/WhyOatle/WhyOatle";
+import OurWork from "@/components/sections/OurWork/OurWork";
 import FeaturedClient from "@/components/sections/FeaturedClient/FeaturedClient";
 import GraphicDesign from "@/components/sections/GraphicDesign/GraphicDesign";
 import Pricing from "@/components/sections/Pricing/Pricing";
@@ -58,6 +59,7 @@ export default function Home() {
       <main>
         <Hero />
         <DemoShowcase />
+        <OurWork />
         <FeaturedClient />
         <WhyOatle />
         <GraphicDesign />

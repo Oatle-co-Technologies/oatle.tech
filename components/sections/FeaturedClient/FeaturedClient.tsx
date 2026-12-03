@@ -12,7 +12,7 @@ import {
 export default function FeaturedClient() {
   return (
     <FadeIn>
-      <section id="work" className="featured-client" >
+      <section id="felicia-bakes" className="featured-client" >
 
         <div className="container">
 

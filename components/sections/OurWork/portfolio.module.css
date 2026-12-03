@@ -1,0 +1,151 @@
+.section {
+  background: #101010;
+  color: #fff;
+  padding-block: clamp(3.5rem, 8vw, 7rem);
+  scroll-margin-top: 7rem;
+}
+
+.container {
+  width: min(90%, 74rem);
+  margin-inline: auto;
+}
+
+.section h1, .section h2, .section h3 {
+  color: inherit;
+  line-height: 1.1;
+}
+
+.section h2, .scope h2 {
+  font-size: clamp(2.4rem, 5vw, 4.2rem);
+  margin-bottom: .65rem;
+}
+
+.section p {
+  color: #d1cbc0;
+  max-width: 53ch;
+}
+
+.projects {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.projects, .back + .feature {
+  margin-top: 2rem;
+}
+
+.feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 5vw, 5rem);
+  align-items: center;
+  padding: clamp(1.5rem, 5vw, 4rem);
+  border: 1px solid #66552d;
+  border-radius: var(--radius-lg);
+  background: radial-gradient(ellipse at top right, #302818, #1a1815 65%);
+}
+
+.feature h1, .feature h3 {
+  font-size: clamp(2.65rem, 7vw, 6rem);
+  margin-bottom: .6rem;
+}
+
+.feature .category {
+  color: #ebce78;
+  font-size: .875rem;
+  letter-spacing: .09em;
+  font-weight: 700;
+  margin-bottom: .75rem;
+}
+
+.feature .headline {
+  color: #fff;
+  font-size: clamp(1.15rem, 2.5vw, 1.6rem);
+  margin-bottom: .7rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-top: 1.65rem;
+}
+
+.actions a {
+  padding: .75rem 1rem;
+  border-radius: var(--radius-sm);
+  font-weight: 650;
+}
+
+.actions .button {
+  background: var(--color-gold);
+  color: #15130e;
+}
+
+.actions .button:hover {
+  background: #ebce78;
+}
+
+.secondary {
+  border: 1px solid #a68c4e;
+}
+
+.back {
+  color: #ebce78;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.section a:focus-visible, .scope a:focus-visible {
+  outline: 2px solid #be9527;
+  outline-offset: 4px;
+}
+
+.facts > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: .25rem;
+  border-top: 1px solid #66552d;
+  padding-block: .7rem;
+}
+
+.facts dt {
+  color: #d1cbc0;
+  font-size: .9rem;
+}
+
+.facts dd {
+  color: #ebce78;
+  font-size: clamp(1.5rem, 4vw, 2.6rem);
+  line-height: 1.2;
+  font-family: var(--font-heading);
+}
+
+.scope {
+  padding-block: clamp(3rem, 7vw, 6rem);
+}
+
+.scopeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+  margin-block: 1.5rem 2rem;
+}
+
+.scopeGrid article {
+  border: 1px solid var(--color-border);
+  border-top: 2px solid var(--color-gold);
+  border-radius: var(--radius-md);
+  padding: 1.25rem;
+}
+
+.scopeGrid h3 {
+  font-size: 1.35rem;
+  margin-bottom: .55rem;
+}
+
+@media (max-width: 42rem) {
+  .feature {
+    grid-template-columns: 1fr;
+  }
+}
