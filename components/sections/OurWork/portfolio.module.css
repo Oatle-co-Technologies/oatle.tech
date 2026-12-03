@@ -305,7 +305,14 @@
   margin-top: .75rem;
 }
 
+.slideIndicators {
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
 .slideControls button {
+  flex: none;
   display: grid;
   place-items: center;
   width: 2.75rem;
@@ -318,7 +325,7 @@
 }
 
 .slideIndicators button {
-  width: 1.9rem;
+  width: 1.4rem;
   background: transparent;
   border-color: transparent;
 }
