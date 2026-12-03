@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
@@ -45,6 +46,35 @@ export default async function CaseStudy({ params }: Props) {
             <ProjectFeature project={project} detail />
           </div>
         </section>
+        {project.screenshots.length > 0 && (
+          <section aria-labelledby="activity-heading" className={styles.gallery}>
+            <div className={styles.container}>
+              <h2 id="activity-heading">Inside {project.name}</h2>
+              <div className={styles.galleryGrid}>
+                {project.screenshots.map((screen) => {
+                  const portrait = screen.height > screen.width;
+                  return (
+                    <figure className={portrait ? styles.mobileFigure : styles.desktopFigure} key={screen.src}>
+                      <div className={portrait ? styles.phoneFrame : styles.desktopFrame}>
+                        <Image
+                          src={screen.src}
+                          width={screen.width}
+                          height={screen.height}
+                          alt={screen.alt}
+                          sizes={portrait ? "(max-width: 420px) 75vw, 235px" : "(max-width: 900px) 83vw, 800px"}
+                        />
+                      </div>
+                      <figcaption>
+                        <h3>{screen.title}</h3>
+                        <p>{screen.description}</p>
+                      </figcaption>
+                    </figure>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
         <section aria-labelledby="scope-heading" className={styles.scope}>
           <div className={styles.container}>
             <h2 id="scope-heading">What we built</h2>
