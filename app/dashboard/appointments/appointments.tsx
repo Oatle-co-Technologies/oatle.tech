@@ -48,6 +48,14 @@ const emptyForm: AppointmentForm = {
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "/api/backend";
 const SOUTH_AFRICA_TIME_ZONE = "Africa/Johannesburg";
+const appointmentDay = new Intl.DateTimeFormat("en-CA", {
+  timeZone: SOUTH_AFRICA_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+type AppointmentDateFilter = "today-and-upcoming" | "today" | "all";
 
 export default function AppointmentsPage() {
   const { staff, userEmail } = useAuth();
@@ -60,6 +68,18 @@ export default function AppointmentsPage() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [dateFilter, setDateFilter] = useState<AppointmentDateFilter>("today-and-upcoming");
+  const [today, setToday] = useState(() => appointmentDay.format(new Date()));
+
+  useEffect(() => {
+    const updateDay = () => setToday(appointmentDay.format(new Date()));
+    const timer = window.setInterval(updateDay, 30_000);
+    window.addEventListener("focus", updateDay);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", updateDay);
+    };
+  }, []);
 
   const [showForm, setShowForm] = useState(false);
   const [editingAppointment, setEditingAppointment] =
@@ -344,38 +364,39 @@ export default function AppointmentsPage() {
     return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}`;
   }
 
-  function isUpcoming(
-    appointment: Appointment
-  ) {
-    return (
+  const scheduledAppointments = appointments
+    .map((appointment) => {
+      const start = new Date(appointment.start_time);
+      return { appointment, day: appointmentDay.format(start), time: start.getTime() };
+    })
+    .sort((first, second) => {
+      const firstIsPast = first.day < today;
+      const secondIsPast = second.day < today;
+      if (firstIsPast !== secondIsPast) return firstIsPast ? 1 : -1;
+      return firstIsPast ? second.time - first.time : first.time - second.time;
+    });
+  const filteredAppointments = scheduledAppointments
+    .filter(({ day }) => {
+      if (dateFilter === "today") return day === today;
+      if (dateFilter === "today-and-upcoming") return day >= today;
+      return true;
+    })
+    .map(({ appointment }) => appointment);
+
+  const upcomingAppointments = scheduledAppointments
+    .filter(({ appointment, day }) =>
       appointment.status !== "cancelled" &&
-      new Date(appointment.start_time) >=
-        new Date()
-    );
-  }
+      (dateFilter === "today" ? day === today : day >= today)
+    )
+    .map(({ appointment }) => appointment);
 
-  function isReceived(
-    appointment: Appointment
-  ) {
-    return (
-      staff?.id != null &&
-      appointment.organizer_staff_id !==
-        staff.id
-    );
-  }
+  const sentAppointments = filteredAppointments.filter(
+    (appointment) => appointment.organizer_staff_id === staff?.id
+  );
 
-  const upcomingAppointments =
-    appointments.filter(isUpcoming);
-
-  const sentAppointments =
-    appointments.filter(
-      (appointment) =>
-        appointment.organizer_staff_id ===
-        staff?.id
-    );
-
-  const receivedAppointments =
-    appointments.filter(isReceived);
+  const receivedAppointments = filteredAppointments.filter(
+    (appointment) => staff?.id != null && appointment.organizer_staff_id !== staff.id
+  );
 
   return (
     <div className={`dashboard-page${recordPage.isDetail ? " dashboard-record-detail" : ""}`}>
@@ -546,6 +567,19 @@ export default function AppointmentsPage() {
       )}
 
       {recordPage.showList && <>
+      <div className="dashboard-page-actions">
+        <label className="dashboard-form-field">
+          Appointment dates (SAST)
+          <select
+            value={dateFilter}
+            onChange={(event) => setDateFilter(event.target.value as AppointmentDateFilter)}
+          >
+            <option value="today-and-upcoming">Today and upcoming</option>
+            <option value="today">Today only</option>
+            <option value="all">All dates</option>
+          </select>
+        </label>
+      </div>
       {/* Upcoming appointments */}
       <div className="dashboard-panel">
         <div className="dashboard-panel-header">
@@ -555,7 +589,7 @@ export default function AppointmentsPage() {
             </p>
 
             <h3>
-              Upcoming Appointments
+              {dateFilter === "today" ? "Today’s Appointments" : "Today and Upcoming"}
             </h3>
           </div>
 
@@ -578,7 +612,7 @@ export default function AppointmentsPage() {
           upcomingAppointments.length ===
             0 && (
             <p className="dashboard-muted">
-              No upcoming appointments.
+              {dateFilter === "today" ? "No appointments today." : "No appointments today or upcoming."}
             </p>
           )}
 
@@ -687,7 +721,7 @@ export default function AppointmentsPage() {
 
         {sentAppointments.length === 0 ? (
           <p className="dashboard-muted">
-            No appointments sent yet.
+            No sent appointments for these dates.
           </p>
         ) : (
           <div className="dashboard-list">
@@ -772,7 +806,7 @@ export default function AppointmentsPage() {
         {receivedAppointments.length ===
         0 ? (
           <p className="dashboard-muted">
-            No appointments received yet.
+            No received appointments for these dates.
           </p>
         ) : (
           <div className="dashboard-list">

@@ -1,11 +1,12 @@
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.database.connection import SessionLocal
 from backend.models.lead import Lead
-from backend.schemas.lead import LeadCreate
+from backend.schemas.lead import LeadCreate, WebsiteEnquiry
 from backend.services.email_service import send_lead_follow_up_email
 
 
@@ -37,6 +38,44 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+@router.post("/website-enquiry", status_code=204)
+def capture_website_enquiry(
+    enquiry: WebsiteEnquiry,
+    db: Session = Depends(get_db),
+):
+    email = enquiry.email.lower()
+    notes = f"Website enquiry — {enquiry.service}\n{enquiry.message}"
+
+    # Serialize enquiries for the same address, including the first submission.
+    if db.get_bind().dialect.name == "postgresql":
+        db.execute(select(func.pg_advisory_xact_lock(func.hashtext(email))))
+
+    lead = (
+        db.query(Lead)
+        .filter(func.lower(func.trim(Lead.email)) == email)
+        .order_by(Lead.id)
+        .with_for_update()
+        .first()
+    )
+    if lead is None:
+        db.add(Lead(
+            name=enquiry.name,
+            email=email,
+            company=enquiry.company or None,
+            phone=enquiry.phone,
+            source="Website",
+            notes=notes,
+        ))
+    else:
+        lead.company = lead.company or enquiry.company or None
+        lead.phone = lead.phone or enquiry.phone
+        existing_notes = lead.notes or ""
+        if notes not in existing_notes:
+            lead.notes = "\n\n".join(filter(None, (existing_notes, notes)))
+
+    db.commit()
 
 
 @router.post("")

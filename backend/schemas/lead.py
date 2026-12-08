@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class LeadCreate(BaseModel):
@@ -28,3 +28,13 @@ class LeadCreate(BaseModel):
     marketing_email_opt_in: bool = False
 
     marketing_sms_opt_in: bool = False
+
+class WebsiteEnquiry(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=150)
+    email: EmailStr = Field(max_length=255)
+    company: str | None = Field(default=None, max_length=150)
+    phone: str = Field(pattern=r"^[0-9+\- ()]{10,20}$")
+    service: str = Field(min_length=1, max_length=150)
+    message: str = Field(min_length=20, max_length=10000)

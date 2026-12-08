@@ -14,11 +14,13 @@ async function proxyToBackend(
 ) {
   const { path } = await params;
   const backendPath = `/${path.join("/")}`;
-  const isPublicDiscoveryBooking =
-    backendPath === "/appointments/discovery";
+  const isPublicSubmission =
+    request.method === "POST" &&
+    (backendPath === "/appointments/discovery" ||
+      backendPath === "/leads/website-enquiry");
 
   let token: string | undefined;
-  if (!isPublicDiscoveryBooking) {
+  if (!isPublicSubmission) {
     if (process.env.NEXT_PUBLIC_AUTH_PROVIDER === "supabase") {
       const client = await createClient();
       const { data: { user }, error } = await client.auth.getUser();
@@ -33,7 +35,7 @@ async function proxyToBackend(
     }
   }
 
-  if (!isPublicDiscoveryBooking && !token) {
+  if (!isPublicSubmission && !token) {
     return Response.json(
       {
         detail: "Authentication required",

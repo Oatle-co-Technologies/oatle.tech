@@ -141,7 +141,26 @@ export default function BookingForm() {
 
     setLoading(true);
 
+    let enquirySaved = false;
     try {
+      const enquiryResponse = await fetch(`${API_URL}/leads/website-enquiry`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          email,
+          company: business || null,
+          phone,
+          service,
+          message,
+        }),
+      });
+
+      if (!enquiryResponse.ok) {
+        throw new Error("Could not save the website enquiry.");
+      }
+
+      enquirySaved = true;
       if (preferredDate && preferredTime) {
         const start = new Date(
           `${preferredDate}T${preferredTime}:00${SOUTH_AFRICA_OFFSET}`
@@ -176,7 +195,7 @@ export default function BookingForm() {
             .catch(() => null);
 
           throw new Error(
-            data?.detail ||
+            typeof data?.detail === "string" ? data.detail :
               "We could not reserve that discovery-call time."
           );
         }
@@ -198,7 +217,9 @@ export default function BookingForm() {
           message,
         },
         "G21rP3jrxQohCHe1l"
-      );
+      ).catch((error) => {
+        console.error("Enquiry notification failed", error);
+      });
 
       setStatus({
         type: "success",
@@ -222,7 +243,9 @@ export default function BookingForm() {
       setStatus({
         type: "error",
         message:
-          "Something went wrong while sending your enquiry. Please try again.",
+          enquirySaved
+            ? `Your enquiry was received. ${error instanceof Error ? error.message : "We could not book the discovery call."}`
+            : "Something went wrong while sending your enquiry. Please try again.",
       });
     } finally {
       setLoading(false);
@@ -237,6 +260,7 @@ export default function BookingForm() {
               <input
                 id="name"
                 name="name"
+                maxLength={150}
                 type="text"
                 required
                 autoComplete="name"
@@ -256,6 +280,7 @@ export default function BookingForm() {
               <input
                 id="business"
                 name="business"
+                maxLength={150}
                 type="text"
                 required={!isDesign}
                 autoComplete="organization"
@@ -275,6 +300,7 @@ export default function BookingForm() {
               <input
                 id="email"
                 name="email"
+                maxLength={255}
                 type="email"
                 required
                 autoComplete="email"
@@ -384,6 +410,7 @@ export default function BookingForm() {
               <textarea
                 id="message"
                 name="message"
+                maxLength={10000}
                 rows={3}
                 required
                 value={formData.message}
